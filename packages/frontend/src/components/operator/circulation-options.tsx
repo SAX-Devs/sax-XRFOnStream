@@ -92,6 +92,9 @@ export function CirculationOptions({
   const mode = data?.operation_state ?? null;
   const level = Number(data?.tank_percentage_level ?? 0);
   const headroom = Math.max(0, 100 - level);
+  // The level now comes from a continuous sensor (e.g. 35.4268…): show one decimal.
+  const levelText = `${level.toFixed(1)} %`;
+  const headroomText = `${headroom.toFixed(1)} %`;
 
   const busy =
     !!action && !TERMINAL_STAGES.includes(action.stage) && action.stage !== "timeout";
@@ -124,7 +127,7 @@ export function CirculationOptions({
       label: p.label,
       hint: p.hint,
       disabledReason: exceedsCapacity
-        ? `Sin capacidad (libre: ${headroom} %)`
+        ? `Sin capacidad (libre: ${headroomText})`
         : undefined,
     };
   });
@@ -169,10 +172,10 @@ export function CirculationOptions({
       <ActionCard
         title="Llenar tanque"
         command="tank_percentage_fill"
-        stateLabel={`${level} %`}
+        stateLabel={levelText}
         stateTone={data?.tank_filled ? "ok" : "info"}
         statePulse={busy && action?.command === "tank_percentage_fill"}
-        requirement={`Cantidad RELATIVA a agregar sobre el nivel actual · capacidad libre: ${headroom} %`}
+        requirement={`Cantidad RELATIVA a agregar sobre el nivel actual · capacidad libre: ${headroomText}`}
         warning={
           tankFull
             ? "El tanque está lleno — no hay capacidad para agregar más."
@@ -197,7 +200,7 @@ export function CirculationOptions({
       <ActionCard
         title="Vaciar tanque"
         command="empty_tank"
-        stateLabel={`${level} %`}
+        stateLabel={levelText}
         stateTone={level > 0 ? "info" : "unknown"}
         statePulse={busy && action?.command === "empty_tank"}
         requirement="Purga el tanque monitoreando el sensor de nivel"
@@ -260,7 +263,7 @@ function TankProgress({
           Nivel del tanque
         </span>
         <span className="font-mono text-[11px] font-bold text-slate-200 tabular-nums">
-          {level} %
+          {level.toFixed(1)} %
         </span>
       </div>
       <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/5">

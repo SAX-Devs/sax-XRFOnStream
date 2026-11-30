@@ -201,7 +201,7 @@ export function ProcessDiagram({
           label="Recirculation Tank"
           labelPosition="above"
           fluidColor="#d97706"
-          fluidLevel={sampleState.tankPercentLevel / 100}
+          fluidLevel={Math.min(1, Math.max(0, sampleState.tankPercentLevel / 100))}
           tag={t("TK-103")}
         />
         {/* Level instrumentation — two measuring probes inside the tank */}

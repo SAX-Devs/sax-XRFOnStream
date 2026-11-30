@@ -112,12 +112,12 @@ function circulationFacts(d: CirculationData | null): ModuleFacts {
     summary: joinParts(
       d.operation_state,
       `bomba ${d.pump_state ?? "—"}`,
-      `tanque ${num(d.tank_percentage_level, 0)} %`
+      `tanque ${num(d.tank_percentage_level, 1)} %`
     ),
     kpis: [
       { label: "Modo", value: d.operation_state ?? "—", tone: "info" },
       { label: "Bomba", value: d.pump_state ?? "—" },
-      { label: "Tanque", value: num(d.tank_percentage_level, 0), unit: "%" },
+      { label: "Tanque", value: num(d.tank_percentage_level, 1), unit: "%" },
       { label: "Flujo in", value: num(d.flow_rate_in, 0) },
       { label: "Flujo out", value: num(d.flow_rate_out, 0) },
     ],

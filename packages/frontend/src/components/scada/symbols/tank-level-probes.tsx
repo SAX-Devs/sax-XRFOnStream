@@ -6,7 +6,7 @@ interface TankLevelProbesProps {
   tankHeight: number;
   /** tank_level_ok — true = within normal range, false = exceeded high limit. */
   levelOk: boolean;
-  /** tank_percentage_level — discrete fill reading: 0 | 50 | 100. */
+  /** tank_percentage_level — continuous fill reading, 0–100 %. */
   percentLevel: number;
   ellipseRy?: number;
 }
@@ -14,7 +14,12 @@ interface TankLevelProbesProps {
 /**
  * Two measuring probes inside a tank:
  *  1. High-level switch  → boolean tank_level_ok (green OK / red exceeded).
- *  2. Graduated level rod → discrete tank_percentage_level (0 / 50 / 100).
+ *  2. Graduated level rod → tank_percentage_level, shown by the triangle and
+ *     as a large readout over the fluid.
+ *
+ * The level used to be discrete (0 / 50 / 100); since the sampler deploy of
+ * 2026-11-27 it comes from a continuous sensor (e.g. 35.4268…), so the
+ * readout is rounded to one decimal and the graduations are plain marks.
  *
  * Drawn as an overlay positioned over a TankCylinder, so only the tanks that
  * are actually instrumented carry the probes.
@@ -42,9 +47,15 @@ export function TankLevelProbes({
   // High limit sits near the top of the tank (switch trips when fluid exceeds it)
   const limitY = interiorBottom - range * 0.85;
 
-  // Map a percentage to a y inside the tank
-  const markY = (p: number) => interiorBottom - range * (p / 100);
+  // Map a percentage to a y inside the tank (clamped: a reading slightly out
+  // of range must not draw the marker outside the tank)
+  const markY = (p: number) => interiorBottom - range * (Math.min(100, Math.max(0, p)) / 100);
   const grads = [0, 50, 100];
+
+  // Large readout centred in the free area left of the graduated rod, below
+  // the MAX line, so it never overlaps the probes or the marker.
+  const readoutX = (tankX + 2 + (rightX - 12)) / 2;
+  const readoutY = (limitY + interiorBottom) / 2 + 6;
 
   const colorTransition = { transition: "fill 0.4s ease-in-out, stroke 0.4s ease-in-out" };
 
@@ -146,22 +157,18 @@ export function TankLevelProbes({
         stroke="#94a3b8"
         strokeWidth="1.4"
       />
-      {/* Graduation ticks (0 / 50 / 100) — active one highlighted */}
-      {grads.map((p) => {
-        const active = p === percentLevel;
-        return (
-          <line
-            key={p}
-            x1={rightX - 6}
-            y1={markY(p)}
-            x2={rightX}
-            y2={markY(p)}
-            stroke={active ? pctColor : "#64748b"}
-            strokeWidth={active ? 2 : 1}
-            style={colorTransition}
-          />
-        );
-      })}
+      {/* Graduation ticks (0 / 50 / 100) — reference marks only */}
+      {grads.map((p) => (
+        <line
+          key={p}
+          x1={rightX - 6}
+          y1={markY(p)}
+          x2={rightX}
+          y2={markY(p)}
+          stroke="#64748b"
+          strokeWidth="1"
+        />
+      ))}
       {/* Current-level marker — triangle pointing at the active graduation */}
       <path
         d={`M ${rightX - 11} ${markY(percentLevel) - 3.5} L ${rightX - 11} ${markY(percentLevel) + 3.5} L ${rightX - 5} ${markY(percentLevel)} Z`}
@@ -169,7 +176,30 @@ export function TankLevelProbes({
         style={{ transition: "all 0.4s ease-in-out" }}
       />
 
-      {/* === Readouts below the tank === */}
+      {/* === Fill readout over the fluid === */}
+      {/* A dark outline (stroke painted under the fill) keeps it legible on
+          both the fluid and the empty tank body, without a CSS filter. */}
+      <text
+        x={readoutX}
+        y={readoutY}
+        textAnchor="middle"
+        fontFamily="ui-sans-serif, system-ui"
+        fontWeight="700"
+        fill="#f8fafc"
+        stroke="#0f172a"
+        strokeWidth="3"
+        strokeOpacity="0.8"
+        strokeLinejoin="round"
+        paintOrder="stroke"
+        style={{ fontVariantNumeric: "tabular-nums" }}
+      >
+        <tspan fontSize="18">{percentLevel.toFixed(1)}</tspan>
+        <tspan fontSize="11" dx="1" fill="#cbd5e1">
+          %
+        </tspan>
+      </text>
+
+      {/* === Readout below the tank === */}
       <text
         x={cx}
         y={tankY + tankHeight + 30}
@@ -180,18 +210,6 @@ export function TankLevelProbes({
         <tspan fill="#94a3b8">Level: </tspan>
         <tspan fill={levelColor} fontWeight="700">
           {levelOk ? "OK" : "HIGH"}
-        </tspan>
-      </text>
-      <text
-        x={cx}
-        y={tankY + tankHeight + 45}
-        textAnchor="middle"
-        fontSize="9"
-        fontFamily="ui-sans-serif, system-ui"
-      >
-        <tspan fill="#94a3b8">Fill: </tspan>
-        <tspan fill={pctColor} fontWeight="700">
-          {percentLevel}%
         </tspan>
       </text>
     </g>

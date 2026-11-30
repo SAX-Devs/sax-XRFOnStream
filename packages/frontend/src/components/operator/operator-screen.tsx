@@ -100,7 +100,7 @@ export function OperatorScreen({
     ),
     circulation: summaryOf(
       c?.operation_state,
-      c ? `tanque ${Number(c.tank_percentage_level ?? 0)} %` : null,
+      c ? `tanque ${Number(c.tank_percentage_level ?? 0).toFixed(1)} %` : null,
       c?.pump_state ? `bomba ${c.pump_state}` : null
     ),
     vacuum: summaryOf(
