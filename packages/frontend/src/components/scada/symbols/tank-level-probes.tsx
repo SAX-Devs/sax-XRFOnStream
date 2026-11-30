@@ -14,8 +14,8 @@ interface TankLevelProbesProps {
 /**
  * Two measuring probes inside a tank:
  *  1. High-level switch  → boolean tank_level_ok (green OK / red exceeded).
- *  2. Graduated level rod → tank_percentage_level, shown by the triangle and
- *     as a large readout over the fluid.
+ *  2. Graduated level rod → tank_percentage_level, read out outside the tank
+ *     on its left: an arrow at the current level with the number beside it.
  *
  * The level used to be discrete (0 / 50 / 100); since the sampler deploy of
  * 2026-11-27 it comes from a continuous sensor (e.g. 35.4268…), so the
@@ -52,10 +52,14 @@ export function TankLevelProbes({
   const markY = (p: number) => interiorBottom - range * (Math.min(100, Math.max(0, p)) / 100);
   const grads = [0, 50, 100];
 
-  // Large readout centred in the free area left of the graduated rod, below
-  // the MAX line, so it never overlaps the probes or the marker.
-  const readoutX = (tankX + 2 + (rightX - 12)) / 2;
-  const readoutY = (limitY + interiorBottom) / 2 + 6;
+  // Level readout outside the tank, on its left: an arrow touching the wall
+  // at the current level with the number next to it, both following the level.
+  const levelY = markY(percentLevel);
+  const arrowTip = tankX - 2;
+  // Only ~40 px between the diagram's edge and the arrow: "100.0" would be
+  // clipped, so from 100 % up the decimal is dropped ("100").
+  const oneDecimal = percentLevel.toFixed(1);
+  const levelText = Number(oneDecimal) >= 100 ? Math.round(percentLevel).toString() : oneDecimal;
 
   const colorTransition = { transition: "fill 0.4s ease-in-out, stroke 0.4s ease-in-out" };
 
@@ -169,35 +173,34 @@ export function TankLevelProbes({
           strokeWidth="1"
         />
       ))}
-      {/* Current-level marker — triangle pointing at the active graduation */}
-      <path
-        d={`M ${rightX - 11} ${markY(percentLevel) - 3.5} L ${rightX - 11} ${markY(percentLevel) + 3.5} L ${rightX - 5} ${markY(percentLevel)} Z`}
-        fill={pctColor}
-        style={{ transition: "all 0.4s ease-in-out" }}
-      />
-
-      {/* === Fill readout over the fluid === */}
-      {/* A dark outline (stroke painted under the fill) keeps it legible on
-          both the fluid and the empty tank body, without a CSS filter. */}
-      <text
-        x={readoutX}
-        y={readoutY}
-        textAnchor="middle"
-        fontFamily="ui-sans-serif, system-ui"
-        fontWeight="700"
-        fill="#f8fafc"
-        stroke="#0f172a"
-        strokeWidth="3"
-        strokeOpacity="0.8"
-        strokeLinejoin="round"
-        paintOrder="stroke"
-        style={{ fontVariantNumeric: "tabular-nums" }}
+      {/* === Level readout, outside on the left: arrow + number === */}
+      {/* Drawn at y=0 and moved as one piece with a CSS transform, so the
+          arrow and the number glide together when the level changes. */}
+      <g
+        style={{
+          transform: `translateY(${levelY}px)`,
+          transition: "transform 0.4s ease-in-out",
+        }}
       >
-        <tspan fontSize="18">{percentLevel.toFixed(1)}</tspan>
-        <tspan fontSize="11" dx="1" fill="#cbd5e1">
-          %
-        </tspan>
-      </text>
+        <path
+          d={`M ${arrowTip - 7} -3.5 L ${arrowTip - 7} 3.5 L ${arrowTip} 0 Z`}
+          fill={pctColor}
+        />
+        <text
+          x={arrowTip - 9}
+          y={4.5}
+          textAnchor="end"
+          fontFamily="ui-sans-serif, system-ui"
+          fontWeight="700"
+          fill="#f8fafc"
+          style={{ fontVariantNumeric: "tabular-nums" }}
+        >
+          <tspan fontSize="13">{levelText}</tspan>
+          <tspan fontSize="9" dx="0.5" fill="#cbd5e1">
+            %
+          </tspan>
+        </text>
+      </g>
 
       {/* === Readout below the tank === */}
       <text
