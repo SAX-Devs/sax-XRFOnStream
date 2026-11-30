@@ -46,6 +46,9 @@ class OfflineBuffer:
             password=password,
             autocommit=True,
             row_factory=dict_row,
+            # Same as DbReader: a prepared statement breaks for good when its
+            # table changes type underneath it (incident 2026-11-27).
+            prepare_threshold=None,
         )
         logger.info("Offline buffer connected to local PostgreSQL")
         return conn

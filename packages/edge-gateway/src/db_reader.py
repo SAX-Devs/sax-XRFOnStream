@@ -29,6 +29,13 @@ class DbReader:
             password=password,
             autocommit=True,
             row_factory=dict_row,
+            # Never prepare statements server-side. The equipment's software
+            # changes its tables while we run; a prepared "SELECT *" then fails
+            # forever with "cached plan must not change result type", which is
+            # not a connection error, so we never reconnect (incident 2026-11-27:
+            # no circulation telemetry for 3 days). These queries are tiny, so
+            # planning them each time costs nothing noticeable.
+            prepare_threshold=None,
         )
         logger.info("DbReader connected to local PostgreSQL")
         return conn
