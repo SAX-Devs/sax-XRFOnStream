@@ -28,6 +28,15 @@ import { FlowMeter } from "./symbols/flow-meter";
 const VIEWBOX_WIDTH = 932;
 const VIEWBOX_HEIGHT = 600;
 
+/**
+ * Left margin for the tank level readout, which sits outside the recirculation
+ * tank on its left (close to x=0). The viewBox starts at -LEFT_MARGIN, so the
+ * whole drawing (three layers and hotspots alike) shows shifted right; only
+ * the background is moved back to cover the visible area. The right side has
+ * room: the rightmost content ends well before x=932.
+ */
+const LEFT_MARGIN = 20;
+
 /** Analysis chamber geometry — shared by its three layer pieces. */
 const CHAMBER = { x: 594, y: 310, width: 132, height: 88 };
 
@@ -45,7 +54,7 @@ const CHAMBER = { x: 594, y: 310, width: 132, height: 88 };
  * from the symbols layer (same document, so url(#id) resolves).
  */
 const LAYER_SVG = {
-  viewBox: `0 0 ${VIEWBOX_WIDTH} ${VIEWBOX_HEIGHT}`,
+  viewBox: `${-LEFT_MARGIN} 0 ${VIEWBOX_WIDTH} ${VIEWBOX_HEIGHT}`,
   preserveAspectRatio: "xMidYMid meet",
 } as const;
 const OVERLAY_CLASS = "absolute inset-0 h-full w-full";
@@ -149,7 +158,9 @@ export function ProcessDiagram({
       {/* === 1. BASE LAYER (static) — sizes the container === */}
       <svg {...LAYER_SVG} className="w-full h-auto">
         <DiagramDefs />
-        <DiagramBackground width={VIEWBOX_WIDTH} height={VIEWBOX_HEIGHT} />
+        <g transform={`translate(${-LEFT_MARGIN} 0)`}>
+          <DiagramBackground width={VIEWBOX_WIDTH} height={VIEWBOX_HEIGHT} />
+        </g>
 
         {/* Pipes go below all components */}
         <PipeNetwork />
