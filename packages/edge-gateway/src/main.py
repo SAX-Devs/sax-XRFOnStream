@@ -11,6 +11,7 @@ from src.offline_buffer import OfflineBuffer
 from src.mqtt_client import MqttClient
 from src.db_reader import DbReader
 from src.telemetry_publisher import TelemetryPublisher
+from src.live_measurement_publisher import LiveMeasurementPublisher
 from src.sentinel_publisher import SentinelPublisher
 from src.equipment_state_publisher import EquipmentStatePublisher
 from src.concentrations_publisher import ConcentrationsPublisher
@@ -70,12 +71,14 @@ def main() -> None:
     command_db = DbReader(config.local_db)
     result_db = DbReader(config.local_db)
     spectra_db = DbReader(config.local_db)
+    live_db = DbReader(config.local_db)
 
     # 4. Initialize publishers
     equipment_pub = EquipmentStatePublisher(config, mqtt_client, telemetry_db)
     telemetry_pub = TelemetryPublisher(config, mqtt_client, telemetry_db, equipment_pub)
     sentinel_pub = SentinelPublisher(config, mqtt_client, sentinel_db)
     concentrations_pub = ConcentrationsPublisher(config, mqtt_client, concentrations_db)
+    live_pub = LiveMeasurementPublisher(config, mqtt_client, live_db)
 
     # 5. Initialize command pipeline
     validator = CommandValidator(config, command_db)
@@ -93,6 +96,7 @@ def main() -> None:
         threading.Thread(target=concentrations_pub.start, args=(stop_event,), daemon=True, name="concentrations"),
         threading.Thread(target=result_reporter.start, args=(stop_event,), daemon=True, name="result-reporter"),
         threading.Thread(target=spectra_uploader.start, args=(stop_event,), daemon=True, name="spectra-uploader"),
+        threading.Thread(target=live_pub.start, args=(stop_event,), daemon=True, name="live-measurement"),
     ]
 
     for t in threads:
@@ -116,7 +120,7 @@ def main() -> None:
     # 9. Cleanup
     logger.info("Shutting down...")
     mqtt_client.disconnect()
-    for db in [telemetry_db, sentinel_db, concentrations_db, command_db, result_db, spectra_db]:
+    for db in [telemetry_db, sentinel_db, concentrations_db, command_db, result_db, spectra_db, live_db]:
         db.close()
     offline_buffer.close()
     logger.info("Edge Gateway stopped")

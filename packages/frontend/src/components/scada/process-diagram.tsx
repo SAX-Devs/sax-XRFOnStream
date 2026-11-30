@@ -22,6 +22,7 @@ import { ChamberLock } from "./symbols/chamber-lock";
 import { MaintenanceDoor } from "./symbols/maintenance-door";
 import { ChamberLeakSensor } from "./symbols/chamber-leak-sensor";
 import { FlowMeter } from "./symbols/flow-meter";
+import { MeasurementProgress } from "./symbols/measurement-progress";
 
 // viewBox width preserved at 932 from the earlier layout; rightmost content
 // is now the internal chamber (~x=742) so the right margin is intentionally wide.
@@ -85,6 +86,13 @@ export interface ScadaDiagramState {
   chamberLeakOk: boolean;
   flowRate: number;
   flowRateOut: number;
+  /** Measurement in progress (null/absent = no run active, or no live data). */
+  measurementProgress?: {
+    /** 0–1 of the acquisition target already reached. */
+    fraction: number;
+    /** Estimated real time left, already formatted ("2:58"), or null. */
+    remaining: string | null;
+  } | null;
 }
 
 /** Modules that can be rendered as clickable action targets (Operator screen).
@@ -302,6 +310,17 @@ export function ProcessDiagram({
           height={60}
           active={effectiveHvOn}
         />
+
+        {/* Measurement in progress — read-out above the internal chamber. */}
+        {sampleState.measurementProgress && (
+          <MeasurementProgress
+            x={744}
+            y={268}
+            width={118}
+            fraction={sampleState.measurementProgress.fraction}
+            remaining={sampleState.measurementProgress.remaining}
+          />
+        )}
 
         {/* Internal chamber (right): X-ray tube + detector, aimed at the window. */}
         <InternalChamber

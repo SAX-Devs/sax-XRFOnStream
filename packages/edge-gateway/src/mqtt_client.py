@@ -200,16 +200,25 @@ class MqttClient:
         logger.info("MQTT client disconnected")
 
     def publish(
-        self, topic: str, payload: bytes, qos: int = 1, retain: bool = False
+        self,
+        topic: str,
+        payload: bytes,
+        qos: int = 1,
+        retain: bool = False,
+        buffer_offline: bool = True,
     ) -> None:
         """Publish a message, buffering if disconnected.
 
         Buffered messages lose the retain flag — acceptable: the only retained
         publisher (equipment state) force-republishes on every reconnect.
+
+        ``buffer_offline=False`` is for live snapshots that are worthless once
+        stale (the in-progress measurement): while disconnected they are
+        dropped instead of piling up in the offline buffer.
         """
         if self._connected:
             self._client.publish(topic, payload, qos, retain)
-        else:
+        elif buffer_offline:
             self._offline_buffer.enqueue(topic, payload, qos)
 
     @property

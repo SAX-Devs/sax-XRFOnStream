@@ -5,6 +5,8 @@ import { SpectrumChart } from "./spectrum-chart";
 import { MeasurementsList } from "./measurements-list";
 import { ConcentrationTable } from "./concentration-table";
 import { ConcentrationTrend } from "./concentration-trend";
+import { LiveMeasurementCard } from "./live-measurement-card";
+import { useLiveMeasurement } from "@/hooks/use-live-measurement";
 import {
   useMeasurementsList,
   useSpectrum,
@@ -15,6 +17,7 @@ export function MeasurementsScreen({ deviceId }: { deviceId: string }) {
   const today = localDayString(new Date());
   const yesterday = localDayString(new Date(Date.now() - 86_400_000));
   const [day, setDay] = useState(today);
+  const { live, stale: liveStale } = useLiveMeasurement(deviceId, { withSpectrum: true });
 
   const { measurements, concentrationsById, loading } = useMeasurementsList(
     deviceId,
@@ -42,6 +45,9 @@ export function MeasurementsScreen({ deviceId }: { deviceId: string }) {
 
   return (
     <div className="space-y-3">
+      {/* What the equipment is measuring right now — above the history */}
+      <LiveMeasurementCard live={live} stale={liveStale} />
+
       {/* Concentration trend — the headline chart, first per SAX's request */}
       <ConcentrationTrend deviceId={deviceId} />
 

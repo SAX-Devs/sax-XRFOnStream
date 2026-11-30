@@ -1,6 +1,8 @@
 "use client";
 
 import { useTelemetry } from "./use-telemetry";
+import { useLiveMeasurement } from "./use-live-measurement";
+import { formatCountdown, liveProgress } from "@/types/live-measurement";
 import { useEquipmentState } from "./use-equipment-state";
 import type { ScadaDiagramState } from "@/components/scada/process-diagram";
 import type { ScadaParams } from "@/components/scada/params-panel";
@@ -67,6 +69,10 @@ export function useScadaTelemetry(deviceId: string): ScadaTelemetry {
   const temp = useTelemetry(deviceId, "temp_control");
   const aux = useTelemetry(deviceId, "auxiliary");
   const equip = useEquipmentState(deviceId);
+  // Measurement in progress (scalars only — the Status diagram shows progress,
+  // not the spectrum).
+  const { live, stale: liveStale } = useLiveMeasurement(deviceId);
+  const progress = live && !liveStale ? liveProgress(live.data) : null;
 
   const c = circ.data;
   const v = vac.data;
@@ -106,6 +112,13 @@ export function useScadaTelemetry(deviceId: string): ScadaTelemetry {
     generatorHvOn: g?.hv_on ?? false,
     // Vacuum chamber leak (true = dry/OK on the equipment)
     chamberLeakOk: v?.chamber_leak_ok ?? true,
+    measurementProgress: progress?.active
+      ? {
+          fraction: progress.fraction,
+          remaining:
+            progress.remainingS === null ? null : formatCountdown(progress.remainingS),
+        }
+      : null,
   };
 
   const params: ScadaParams = {

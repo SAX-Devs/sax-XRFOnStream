@@ -220,6 +220,30 @@ export interface Database {
         };
         Relationships: [];
       };
+      device_live_measurement: {
+        Row: {
+          device_id: string;
+          tenant_id: string;
+          data: Record<string, unknown>;
+          device_ts: string;
+          received_at: string;
+          spectrum: number[] | null;
+          spectrum_bin: number | null;
+          spectrum_channels: number | null;
+          spectrum_ts: string | null;
+        };
+        Insert: {
+          device_id: string;
+          tenant_id: string;
+          data?: Record<string, unknown>;
+          device_ts?: string;
+        };
+        Update: {
+          data?: Record<string, unknown>;
+          device_ts?: string;
+        };
+        Relationships: [];
+      };
       device_equipment_state: {
         Row: {
           device_id: string;

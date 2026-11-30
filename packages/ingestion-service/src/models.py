@@ -10,6 +10,7 @@ Reference publishers in ``packages/edge-gateway/src/``:
 - concentrations_publisher.py
 - sentinel_publisher.py
 - equipment_state_publisher.py
+- live_measurement_publisher.py
 - command_receiver.py    (publishes ACK)
 - result_reporter.py     (publishes result)
 
@@ -116,6 +117,26 @@ class EquipmentStatePayload(_PayloadBase):
         if self.state not in _VALID_EQUIPMENT_STATES:
             self.state = "unknown"
         return self
+
+
+# --- Live measurement (in progress) -------------------------------------------
+
+
+class LiveMeasurementPayload(_PayloadBase):
+    """Snapshot of the measurement in progress.
+
+    ``data`` carries the equipment's scalar columns as-is. ``spectrum`` (the
+    partial spectrum, binned) only comes in some messages: every ~15 s while a
+    run is active, plus once when it starts and once when it ends.
+    """
+
+    device_id: str = ""
+    module: str = "live_measurement"
+    ts: datetime
+    data: dict[str, Any]
+    spectrum: list[int] | None = None
+    spectrum_bin: int | None = None
+    spectrum_channels: int | None = None
 
 
 # --- Command audit ----------------------------------------------------------

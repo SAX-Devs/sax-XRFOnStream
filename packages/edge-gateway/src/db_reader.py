@@ -67,6 +67,20 @@ class DbReader:
 
         return self._execute_with_retry(op)
 
+    def read_single_row_columns(self, table_name: str, columns: list[str]) -> dict | None:
+        """Read only the given columns of a single-row table.
+
+        For tables with a heavy column (live_measurement.spectrum is 8192
+        integers) that most ticks do not need.
+        """
+        def op(conn):
+            with conn.cursor() as cur:
+                cur.execute(f"SELECT {', '.join(columns)} FROM {table_name} LIMIT 1")  # noqa: S608
+                row = cur.fetchone()
+                return dict(row) if row else None
+
+        return self._execute_with_retry(op)
+
     def read_table(self, table_name: str) -> list[dict]:
         """Read all rows from a table."""
         def op(conn):
